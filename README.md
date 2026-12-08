@@ -1,103 +1,75 @@
 # PDF Outline Extractor
 
-A Docker-based application that extracts hierarchical outlines from PDF documents using pure PyMuPDF analysis. No machine learning dependencies required.
+Dockerized tool that extracts hierarchical document outlines (H1-H4 with page numbers) from PDF files using PyMuPDF font-size analysis, without ML dependencies.
 
 ## Features
 
-- **Generic PDF Processing**: Works with any PDF document without file-specific patterns
-- **Font-Based Analysis**: Uses font size distribution to determine heading hierarchy  
-- **Hierarchical Output**: Generates H1-H4 heading levels with page references
-- **Docker Ready**: Containerized for consistent cross-platform execution
-- **High Performance**: Processes 50-page PDFs in under 10 seconds
-- **Offline Operation**: No external dependencies or internet required
+- Works across arbitrary PDF layouts without hardcoded document templates
+- Infers heading hierarchy (H1-H4) from font size distribution and styling
+- Outputs structured JSON with document title and page-referenced headings
+- Runs completely offline inside Docker (`linux/amd64`)
 
 ## Quick Start
 
 ### Prerequisites
-- Docker installed on your system
-- PDF files to process
+- Docker
+- PDF files placed in `input/`
 
-### Setup and Run
+### Run with Docker
 
-1. **Clone or download** this project to your local machine
-
-2. **Place PDF files** in the `input/` directory:
+1. Place PDFs in `input/`:
    ```bash
    mkdir -p input
-   # Copy your PDF files to the input directory
+   # copy PDF files into input/
    ```
 
-3. **Build the Docker image**:
+2. Build the image:
    ```bash
    docker build -t pdf-outline-extractor .
    ```
 
-4. **Run the container**:
+3. Run the container:
 
-   **Linux/Mac (Bash)**:
+   **Linux / macOS (Bash):**
    ```bash
    docker run --rm -v "$(pwd)/input:/app/input" -v "$(pwd)/output:/app/output" pdf-outline-extractor
    ```
 
-   **Windows (PowerShell)**:
+   **Windows (PowerShell):**
    ```powershell
    docker run --rm -v "${PWD}/input:/app/input" -v "${PWD}/output:/app/output" pdf-outline-extractor
    ```
 
-   **Windows (Command Prompt)**:
+   **Windows (CMD):**
    ```cmd
    docker run --rm -v "%cd%\input:/app/input" -v "%cd%\output:/app/output" pdf-outline-extractor
    ```
 
-5. **Check results** in the `output/` directory - JSON files will be created for each processed PDF.
+4. Check `output/` for the generated JSON files (one per input PDF).
 
 ## Output Format
-
-Each PDF generates a JSON file with this structure:
 
 ```json
 {
   "title": "Document Title",
   "outline": [
     {
-      "text": "Introduction", 
+      "text": "Introduction",
       "level": "H1",
       "page": 1
     },
     {
       "text": "Background Information",
-      "level": "H2", 
+      "level": "H2",
       "page": 2
     }
   ]
 }
 ```
 
-## Docker Commands Reference
+## Additional Docker Usage
 
-### Build Image
-```bash
-docker build -t pdf-outline-extractor .
-```
-
-### Run Container (Basic)
-
-**Linux/Mac (Bash)**:
-```bash
-docker run --rm -v "$(pwd)/input:/app/input" -v "$(pwd)/output:/app/output" pdf-outline-extractor
-```
-
-**Windows (PowerShell)**:
-```powershell
-docker run --rm -v "${PWD}/input:/app/input" -v "${PWD}/output:/app/output" pdf-outline-extractor
-```
-
-**Windows (Command Prompt)**:
-```cmd
-docker run --rm -v "%cd%\input:/app/input" -v "%cd%\output:/app/output" pdf-outline-extractor
-```
-
-### Run with Custom Paths
+### Custom Input/Output Paths
 ```bash
 docker run --rm \
   -v "/path/to/your/pdfs:/app/input" \
@@ -105,102 +77,47 @@ docker run --rm \
   pdf-outline-extractor
 ```
 
-### Run in Background
-
-**Linux/Mac (Bash)**:
+### Run Detached
 ```bash
 docker run -d --name pdf-processor \
   -v "$(pwd)/input:/app/input" \
   -v "$(pwd)/output:/app/output" \
   pdf-outline-extractor
-```
 
-**Windows (PowerShell)**:
-```powershell
-docker run -d --name pdf-processor -v "${PWD}/input:/app/input" -v "${PWD}/output:/app/output" pdf-outline-extractor
-```
-
-**Windows (Command Prompt)**:
-```cmd
-docker run -d --name pdf-processor -v "%cd%\input:/app/input" -v "%cd%\output:/app/output" pdf-outline-extractor
-```
-
-### Check Container Logs
-```bash
 docker logs pdf-processor
+docker stop pdf-processor && docker rm pdf-processor
 ```
 
-### Stop Background Container
+### Force `linux/amd64` Build
 ```bash
-docker stop pdf-processor
-docker rm pdf-processor
+docker build --platform linux/amd64 -t pdf-outline-extractor .
 ```
 
 ## Local Development
 
-For testing without Docker:
+```bash
+pip install -r requirements.txt
+python main.py
+```
 
-1. **Install Python dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Constraints & Environment
 
-2. **Run locally**:
-   ```bash
-   python main.py
-   ```
+- Target runtime: under 10 seconds for a 50-page PDF
+- Memory budget: under 16 GB RAM, up to 8 CPU cores
+- Target platform: `linux/amd64`
+- Dependencies: `PyMuPDF` and `NumPy`
+- Offline execution (no network calls)
 
-## Performance Specifications
+## Project Structure
 
-- **Processing Speed**: < 10 seconds for 50-page documents
-- **Memory Usage**: < 16GB RAM
-- **CPU Optimization**: Utilizes up to 8 cores
-- **Platform**: Linux/AMD64 architecture
-- **Dependencies**: Only PyMuPDF and NumPy
-
-## Validation Checklist
-
-✅ **Functionality**: Extracts hierarchical outlines from PDFs  
-✅ **Performance**: Processes documents within time/memory limits  
-✅ **Genericity**: Works with various PDF types without hardcoded patterns  
-✅ **Docker**: Runs consistently in containerized environment  
-✅ **Offline**: No internet connectivity required  
-✅ **Output**: Generates valid JSON with title and hierarchical outline  
-
-## Architecture
-
-- **main.py**: Core PDF processing logic
-- **Dockerfile**: Multi-stage build for Linux/AMD64
-- **requirements.txt**: Minimal Python dependencies
-- **input/**: Directory for source PDF files
-- **output/**: Directory for generated JSON results
+- `main.py` - PDF parsing and heading extraction logic
+- `Dockerfile` - Container build for `linux/amd64`
+- `requirements.txt` - Python dependencies
+- `input/` - Source PDF directory
+- `output/` - Generated JSON outlines
 
 ## Troubleshooting
 
-### No PDFs Found
-Ensure PDF files are placed in the `input/` directory before running.
-
-### Permission Issues  
-Make sure Docker has access to your local directories:
-```bash
-chmod 755 input output
-```
-
-### Memory Issues
-For very large PDFs, increase Docker memory limit:
-
-**Linux/Mac (Bash)**:
-```bash
-docker run --memory=16g --rm -v "$(pwd)/input:/app/input" -v "$(pwd)/output:/app/output" pdf-outline-extractor
-```
-
-**Windows (Command Prompt)**:
-```cmd
-docker run --memory=16g --rm -v "%cd%\input:/app/input" -v "%cd%\output:/app/output" pdf-outline-extractor
-```
-
-### Platform Issues
-Force Linux/AMD64 platform:
-```bash
-docker build --platform linux/amd64 -t pdf-outline-extractor .
-```
+- **No output generated:** Verify PDF files are placed directly inside `input/`.
+- **Volume permission errors:** Run `chmod 755 input output` on Linux/macOS.
+- **Large PDFs hitting memory limits:** Pass `--memory=16g` to `docker run`.
